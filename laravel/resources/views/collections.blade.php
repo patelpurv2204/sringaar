@@ -1,13 +1,16 @@
 @extends('layouts.app')
 
+@section('title', App\Models\Setting::text('seo_title_collections'))
+@section('meta_description', App\Models\Setting::text('seo_desc_collections'))
+
 @section('page_hero')
 <!-- ============ PAGE HEADER ============ -->
 <section class="page-hero">
   @include('partials.header')
   <div class="wrap page-hero-inner">
     <div class="crumbs reveal"><a href="{{ route('home') }}">Home</a><span>/</span>Collections</div>
-    <h1 class="reveal" style="--d:.1s">Our Collections</h1>
-    <p class="reveal" style="--d:.2s">Curated edits for every celebration — festive, bridal and everyday.</p>
+    <h1 class="reveal" style="--d:.1s">{{ App\Models\Setting::text('collections_title') }}</h1>
+    <p class="reveal" style="--d:.2s">{{ App\Models\Setting::text('collections_subtitle') }}</p>
   </div>
   <svg class="deco deco-r" viewBox="0 0 200 300" stroke-width="1.1" aria-hidden="true">
     <path d="M30 295 C70 230 45 160 95 105 S150 55 175 25"/>
@@ -21,10 +24,11 @@
 
 @section('content')
 <main>
+  @php($marquee = collect(explode('✦', App\Models\Setting::text('collections_marquee')))->map(fn ($s) => e(trim($s)))->filter()->implode(' <b>✦</b> '))
   <section class="marquee reveal" aria-hidden="true">
     <div class="marquee-track">
-      <span>New Festive Collection <b>✦</b> Handwoven Silk <b>✦</b> Bridal Couture <b>✦</b> Limited Editions <b>✦</b> Cash On Delivery <b>✦</b></span>
-      <span>New Festive Collection <b>✦</b> Handwoven Silk <b>✦</b> Bridal Couture <b>✦</b> Limited Editions <b>✦</b> Cash On Delivery <b>✦</b></span>
+      <span>{!! $marquee !!}</span>
+      <span>{!! $marquee !!}</span>
     </div>
   </section>
 
@@ -46,10 +50,10 @@
     <div class="wrap">
       <div class="feat-grid">
         <div class="feat-intro reveal">
-          <div class="eyebrow">NEW ARRIVALS</div>
-          <h2>Fresh Off the Loom</h2>
-          <p>The latest pieces to arrive at the Sringaar atelier this season.</p>
-          <a class="btn-gold magnetic" href="{{ route('sarees') }}">VIEW ALL SAREES
+          <div class="eyebrow">{{ App\Models\Setting::text('collections_arrivals_eyebrow') }}</div>
+          <h2>{{ App\Models\Setting::text('collections_arrivals_title') }}</h2>
+          <p>{{ App\Models\Setting::text('collections_arrivals_text') }}</p>
+          <a class="btn-gold magnetic" href="{{ route('sarees') }}">{{ App\Models\Setting::text('collections_view_all_cta') }}
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
           </a>
         </div>

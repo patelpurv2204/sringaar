@@ -77,9 +77,12 @@
 
   /* ---------- header selector ---------- */
   function renderSelector(){
+    // The header uses the custom button/menu built by buildSelector(); an older
+    // build also had a native <select id="regionSelect">. Update whichever exists
+    // instead of returning early when the select is absent (which left the
+    // header's currency label blank).
     const sel = document.getElementById('regionSelect');
-    if(!sel) return;
-    sel.value = region.code;
+    if(sel) sel.value = region.code;
     const lbl = document.getElementById('regionLabel');
     if(lbl) lbl.textContent = region.flag + ' ' + region.cur;
   }

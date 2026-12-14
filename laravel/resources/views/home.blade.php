@@ -1,7 +1,16 @@
 @extends('layouts.app')
 
+@section('title', App\Models\Setting::text('seo_title_home'))
+@section('meta_description', App\Models\Setting::text('seo_desc_home'))
+
 @section('page_hero')
 @push('head')
+{{-- The hero image is painted via a CSS background, which the browser cannot
+     prioritise on its own. Preloading the first slide lets the LCP image start
+     downloading while the stylesheet is still being parsed. --}}
+@if($slides->first()?->image)
+<link rel="preload" as="image" href="{{ $slides->first()->image }}" fetchpriority="high">
+@endif
 <script>window.SR_HERO_LABELS = @json($slides->map(fn ($s) => nl2br(e($s->label))));</script>
 @endpush
 <!-- ============ HEADER + HERO ============ -->
@@ -19,10 +28,10 @@
   <div class="hero-body">
     <div class="wrap">
       <div class="hero-copy" id="heroCopy">
-        <div class="eyebrow">EXQUISITE SAREES FOR EVERY MOMENT</div>
-        <h1 id="heroTitle">Timeless Elegance<br>in <em>Every</em> Drape</h1>
-        <p>From traditional weaves to modern classics, discover sarees that celebrate your unique story.</p>
-        <a class="btn-gold magnetic" href="{{ route('collections') }}">EXPLORE COLLECTION
+        <div class="eyebrow">{{ App\Models\Setting::text('home_eyebrow') }}</div>
+        <h1 id="heroTitle">{!! App\Models\Setting::text('home_hero_title') !!}</h1>
+        <p>{{ App\Models\Setting::text('home_hero_text') }}</p>
+        <a class="btn-gold magnetic" href="{{ route('collections') }}">{{ App\Models\Setting::text('home_hero_cta') }}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </a>
       </div>
@@ -40,33 +49,34 @@
 @endsection
 
 @section('content')
-<!-- ============ BENEFITS ============ -->
+{{-- Benefits row (one line per item: Title | Subtitle) --}}
+@php($benefits = collect(preg_split('/\r?\n/', App\Models\Setting::text('home_benefits')))->filter(fn ($l) => trim($l) !== ''))
 <section class="benefits">
   <div class="wrap">
-    <div class="benefit reveal" style="--d:0s">
+    @foreach($benefits as $i => $line)
+    @php($parts = array_map('trim', explode('|', $line, 2)))
+    <div class="benefit reveal" style="--d:{{ number_format($i * 0.12, 2) }}s">
+      @if($i === 0)
       <svg viewBox="0 0 24 24"><path d="M6 3h12l3 5-9 13L3 8Z"/><path d="M3 8h18M9 3l3 5 3-5M12 8l-3 13M12 8l3 13"/></svg>
-      <div><b>Premium Quality</b><span>100% Authentic &amp; Handpicked</span></div>
-    </div>
-    <div class="benefit reveal" style="--d:.12s">
+      @elseif($i === 1)
       <svg viewBox="0 0 24 24"><rect x="1" y="7" width="14" height="10" rx="1"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="19" r="1.7"/><circle cx="18" cy="19" r="1.7"/></svg>
-      <div><b>Free Shipping</b><span>Across India</span></div>
-    </div>
-    <div class="benefit reveal" style="--d:.24s">
+      @elseif($i === 2)
       <svg viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 8.7 8 11 4.6-2.3 8-6 8-11V5Z"/><polyline points="8.5 12 11 14.5 15.5 9.5"/></svg>
-      <div><b>Secure Payments</b><span>100% Safe &amp; Encrypted</span></div>
-    </div>
-    <div class="benefit reveal" style="--d:.36s">
+      @else
       <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 7.5h6M9 10h6M9 7.5c2.9 0 4.4 1.1 4.4 3.2 0 1.7-1.4 2.8-4 2.8h-.4l5 4.5"/></svg>
-      <div><b>Easy Returns</b><span>Within 7 Days</span></div>
+      @endif
+      <div><b>{{ $parts[0] ?? '' }}</b><span>{{ $parts[1] ?? '' }}</span></div>
     </div>
+    @endforeach
   </div>
 </section>
 
 <!-- ============ MARQUEE ============ -->
+@php($marquee = collect(explode('✦', App\Models\Setting::text('home_marquee')))->map(fn ($s) => e(trim($s)))->filter()->implode(' <b>✦</b> '))
 <section class="marquee reveal" aria-hidden="true">
   <div class="marquee-track">
-    <span>Handwoven Silk <b>✦</b> Free Shipping Across India <b>✦</b> New Festive Collection <b>✦</b> Easy 7-Day Returns <b>✦</b> 100% Authentic Weaves <b>✦</b> Cash On Delivery <b>✦</b></span>
-    <span>Handwoven Silk <b>✦</b> Free Shipping Across India <b>✦</b> New Festive Collection <b>✦</b> Easy 7-Day Returns <b>✦</b> 100% Authentic Weaves <b>✦</b> Cash On Delivery <b>✦</b></span>
+    <span>{!! $marquee !!}</span>
+    <span>{!! $marquee !!}</span>
   </div>
 </section>
 
@@ -90,14 +100,14 @@
 
   <div class="wrap">
     <div class="sec-title reveal">
-      <h2>Shop by Category</h2>
-      <p>Find the perfect saree for every occasion</p>
+      <h2>{{ App\Models\Setting::text('home_cat_title') }}</h2>
+      <p>{{ App\Models\Setting::text('home_cat_sub') }}</p>
     </div>
     <div class="cat-grid">
       @foreach($categories as $i => $c)
       <div class="cat reveal" style="--d:{{ 0.05 + $i * 0.08 }}s">
         <div class="cat-photo"><img src="{{ $c->image }}" alt="{{ $c->name }} saree" loading="lazy"></div>
-        <h3>{{ $c->name }}</h3><a href="{{ route('sarees') }}?cat={{ $c->slug }}">View All →</a>
+        <h3>{{ $c->name }}</h3><a href="{{ route('sarees', ['cat' => $c->slug]) }}">View All →</a>
       </div>
       @endforeach
     </div>
@@ -109,10 +119,10 @@
   <div class="wrap">
     <div class="feat-grid">
       <div class="feat-intro reveal">
-        <div class="eyebrow">FEATURED COLLECTION</div>
-        <h2>Royal Picks</h2>
-        <p>Handpicked sarees that blend heritage, craftsmanship and modern elegance.</p>
-        <a class="btn-gold magnetic" href="{{ route('sarees') }}">VIEW ALL COLLECTIONS
+        <div class="eyebrow">{{ App\Models\Setting::text('home_feat_eyebrow') }}</div>
+        <h2>{{ App\Models\Setting::text('home_feat_title') }}</h2>
+        <p>{{ App\Models\Setting::text('home_feat_text') }}</p>
+        <a class="btn-gold magnetic" href="{{ route('sarees') }}">{{ App\Models\Setting::text('home_feat_cta') }}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
         </a>
       </div>
@@ -128,13 +138,13 @@
 <section class="story-sec" id="story">
   <div class="story">
     <div class="story-fabric reveal" style="--d:.1s">
-      <img id="fabricImg" src="https://images.pexels.com/photos/7232399/pexels-photo-7232399.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Silk saree fabric close-up" loading="lazy">
+      <img id="fabricImg" src="{{ App\Models\Setting::text('home_story_image') }}" alt="Silk saree fabric close-up" loading="lazy">
     </div>
     <div class="story-copy reveal" style="--d:.25s">
       <img class="logo-img" src="{{ asset('img/logo.jpeg') }}" alt="Sringaar logo">
-      <h3>More Than Just a Saree</h3>
-      <p>It's a piece of heritage, a symbol of grace, and a celebration of you.</p>
-      <a class="btn-line magnetic" href="{{ route('about') }}">OUR STORY
+      <h3>{{ App\Models\Setting::text('home_story_title') }}</h3>
+      <p>{{ App\Models\Setting::text('home_story_text') }}</p>
+      <a class="btn-line magnetic" href="{{ route('about') }}">{{ App\Models\Setting::text('home_story_cta') }}
         <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
       </a>
     </div>

@@ -1,25 +1,18 @@
-<IfModule mod_rewrite.c>
-    <IfModule mod_negotiation.c>
-        Options -MultiViews -Indexes
-    </IfModule>
+RewriteEngine On
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
 
-    RewriteEngine On
+# Landing: served HTML pages
+RewriteRule ^$ index.html [L,QSA]
+RewriteRule ^sarees/?$ sarees.html [L,QSA]
+RewriteRule ^collections/?$ collections.html [L,QSA]
+RewriteRule ^about/?$ about.html [L,QSA]
+RewriteRule ^contact/?$ contact.html [L,QSA]
+RewriteRule ^checkout/?$ checkout.html [L,QSA]
+RewriteRule ^product\.html$ product.html [L,QSA]
 
-    # Handle Authorization Header
-    RewriteCond %{HTTP:Authorization} .
-    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+# Product detail by id, e.g. /product?id=p1
+RewriteRule ^product$ product.html [L,QSA]
 
-    # Handle X-XSRF-Token Header
-    RewriteCond %{HTTP:x-xsrf-token} .
-    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
-
-    # Redirect Trailing Slashes If Not A Folder...
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_URI} (.+)/$
-    RewriteRule ^ %1 [L,R=301]
-
-    # Send Requests To Front Controller...
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteRule ^ index.php [L]
-</IfModule>
+# Anything else: serve index.html so SPA/JS router can pick it up
+RewriteRule ^ index.html [L,QSA]

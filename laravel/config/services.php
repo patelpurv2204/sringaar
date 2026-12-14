@@ -14,6 +14,11 @@ return [
     |
     */
 
+    'razorpay' => [
+        'key_id' => env('RAZORPAY_KEY_ID'),
+        'secret' => env('RAZORPAY_SECRET'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

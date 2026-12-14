@@ -11,12 +11,21 @@ class AccountController extends Controller
 {
     public function index(): View
     {
-        return view('auth.account', ['user' => auth()->user()]);
+        $user = auth()->user();
+
+        return view('auth.account', [
+            'user'  => $user,
+            'orders' => $user ? $user->orders()->orderByDesc('created_at')->take(20)->get() : null,
+        ]);
     }
 
     public function updateProfile(Request $request): RedirectResponse
     {
         $user = auth()->user();
+
+        if (! $user) {
+            return redirect()->route('login')->with('auth_ok', 'Please sign in to update your profile.');
+        }
 
         $validated = $request->validate([
             'name'  => 'required|string|max:120',
@@ -31,12 +40,16 @@ class AccountController extends Controller
 
     public function updatePassword(Request $request): RedirectResponse
     {
+        $user = auth()->user();
+
+        if (! $user) {
+            return redirect()->route('login')->with('auth_ok', 'Please sign in to change your password.');
+        }
+
         $request->validate([
             'current_password' => 'required|string',
             'password'         => 'required|string|min:8|confirmed',
         ]);
-
-        $user = auth()->user();
 
         if (! Hash::check($request->input('current_password'), $user->password)) {
             return back()->withErrors(['current_password' => 'Your current password is incorrect.']);

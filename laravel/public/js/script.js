@@ -3,6 +3,19 @@
   const RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE = window.matchMedia('(hover:hover) and (pointer:fine)').matches;
 
+  /* ---------- editable storefront copy ----------
+     Populated by layouts/app.blade.php from config/site_content.php through
+     Setting::text(), so everything below is editable in Admin > Site Content.
+     T() falls back to the built-in default when a key is missing or blank. */
+  const COPY = window.SR_CONTENT || {};
+  function T(key, fallback){
+    const v = COPY[key];
+    return (v === undefined || v === null || v === '') ? (fallback || '') : v;
+  }
+  function Tlines(key, fallback){
+    return String(T(key, fallback || '')).split(/\r?\n/).map(function(s){ return s.trim(); }).filter(Boolean);
+  }
+
   /* ---------- preloader ---------- */
   const t0 = performance.now();
   const loader = document.getElementById('loader');
@@ -125,10 +138,7 @@
 
   /* ---------- hero slider (home only) ---------- */
   const slides = Array.from(document.querySelectorAll('.slide'));
-  // Hero labels from the Laravel DB (injected server-side); fall back to static list
-  const labels = (window.SR_HERO_LABELS && window.SR_HERO_LABELS.length)
-    ? window.SR_HERO_LABELS
-    : ['Pure Silk<br>Kanjivaram', 'Handwoven<br>Banarasi', 'Festive<br>Party Wear'];
+  const labels = ['Pure Silk<br>Kanjivaram', 'Handwoven<br>Banarasi', 'Festive<br>Party Wear'];
   const heroLabel = document.getElementById('heroLabel');
   if(slides.length && heroLabel){
   let idx = 0, sliderTimer;
@@ -181,26 +191,158 @@
       }).join('');
       document.getElementById('orderTotal').textContent = fmtPrice(total);
     } else {
-      orderItems.innerHTML = '<p class="sum-note" style="margin-top:16px">Your order is empty. <a href="/sarees" style="color:var(--gold-2)">Browse sarees \u2192</a></p>';
+      orderItems.innerHTML = '<p class="sum-note" style="margin-top:16px">' + esc(T('checkout_empty_cart', 'Your order is empty.')) + ' <a href="/sarees" style="color:var(--gold-2)">' + esc(T('pdp_not_found_cta', 'Browse all sarees \u2192')) + '</a></p>';
       document.getElementById('orderTotal').textContent = fmtPrice(0);
       const po = document.getElementById('placeOrder');
       if(po) po.disabled = true;
     }
 
+    /* Lazily pull in the Razorpay Checkout SDK only when it is actually needed. */
+    function loadRazorpay(){
+      return new Promise(function(resolve, reject){
+        if(window.Razorpay) return resolve();
+        const s = document.createElement('script');
+        s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        s.async = true;
+        s.onload = function(){ resolve(); };
+        s.onerror = function(){ reject(new Error('razorpay-sdk')); };
+        document.head.appendChild(s);
+      });
+    }
+
+    /* Laravel validation errors arrive as { message, errors: { field: [..] } }. */
+    function orderError(data){
+      if(data && data.errors){
+        const key = Object.keys(data.errors)[0];
+        if(key && data.errors[key] && data.errors[key][0]) return data.errors[key][0];
+      }
+      return (data && (data.error || data.message)) || T('toast_order_failed', 'Could not place the order. Please try again.');
+    }
+
     const checkoutForm = document.getElementById('checkoutForm');
+    const csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+
+    function postJson(url, body){
+      return fetch(url, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+          'X-CSRF-TOKEN': csrfToken
+        },
+        body: JSON.stringify(body)
+      }).then(function(res){
+        return res.json().catch(function(){ return {}; }).then(function(data){
+          return { ok: res.ok, status: res.status, data: data };
+        });
+      });
+    }
+
     checkoutForm.addEventListener('submit', function(e){
       e.preventDefault();
       if(!checkoutForm.checkValidity()){ checkoutForm.reportValidity(); return; }
-      sessionStorage.removeItem('sringaarBuyNow');
-      cart = [];
-      try{ localStorage.removeItem(LS_CART); }catch(e){}
-      setBadge();
-      checkoutForm.hidden = true;
-      document.getElementById('orderSummary').hidden = true;
-      const done = document.getElementById('orderDone');
-      done.hidden = false;
-      done.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      showToast('Order placed successfully!');
+      if(!lines.length){ showToast(T('toast_cart_empty', 'Your cart is empty \u2014 add a saree first.')); return; }
+
+      function val(id){ const el = document.getElementById(id); return el ? el.value.trim() : ''; }
+      const btn = document.getElementById('placeOrder');
+      const originalLabel = btn ? btn.innerHTML : '';
+      const items = lines.map(function(l){ return { id: l.p.id, qty: l.qty, price: l.p.price }; });
+      const subtotal = lines.reduce(function(n, l){ return n + l.p.price * l.qty; }, 0);
+      const payload = {
+        name:       val('coName'),
+        phone:      val('coPhone'),
+        email:      val('coEmail'),
+        address:    val('coAddr'),
+        pay_method: val('coPay') || 'cod',
+        items:      items
+      };
+
+      function showDone(ref, billUrl){
+        sessionStorage.removeItem('sringaarBuyNow');
+        cart = [];
+        try{ localStorage.removeItem(LS_CART); }catch(err){}
+        setBadge();
+        checkoutForm.hidden = true;
+        const sum = document.getElementById('orderSummary');
+        if(sum) sum.hidden = true;
+        const refEl = document.getElementById('odRef');
+        if(refEl && ref){ refEl.textContent = 'Order reference: ' + ref; refEl.hidden = false; }
+        // Signed link to the printable bill, returned by the order APIs.
+        const billWrap = document.getElementById('odBill');
+        const billLink = document.getElementById('odBillLink');
+        if(billWrap && billLink){
+          if(billUrl){
+            billLink.setAttribute('href', billUrl);
+            billWrap.hidden = false;
+          } else {
+            billWrap.hidden = true;
+          }
+        }
+        const done = document.getElementById('orderDone');
+        done.hidden = false;
+        done.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        showToast(T('toast_order_done', 'Order placed successfully!'));
+      }
+
+      function showError(msg){
+        if(btn){ btn.disabled = false; btn.innerHTML = originalLabel; }
+        showToast(msg || T('toast_order_failed', 'Could not place the order. Please try again.'));
+      }
+
+      if(btn){ btn.disabled = true; btn.innerHTML = 'PLACING ORDER\u2026'; }
+
+      /* --- Online payment: server-created Razorpay order + signature-verified capture --- */
+      if(payload.pay_method === 'razorpay'){
+        postJson('/api/razorpay/create-order', {
+          name: payload.name,
+          currency: 'INR',
+          amount: Math.max(1, Math.round(subtotal * 100)), // paise; the server recalculates
+          items: items
+        }).then(function(res){
+          if(!res.ok || !res.data.order_id){
+            return showError(orderError(res.data));
+          }
+          return loadRazorpay().then(function(){
+            const rzp = new window.Razorpay({
+              key: res.data.key_id,
+              amount: res.data.amount,
+              currency: res.data.currency,
+              name: 'Sringaar',
+              description: 'Handwoven saree order',
+              order_id: res.data.order_id,
+              prefill: { name: payload.name, email: payload.email, contact: payload.phone },
+              notes: { address: payload.address },
+              theme: { color: '#d6b656' },
+              handler: function(resp){
+                postJson('/api/razorpay/capture', {
+                  razorpay_payment_id: resp.razorpay_payment_id,
+                  razorpay_order_id:   resp.razorpay_order_id,
+                  razorpay_signature:  resp.razorpay_signature,
+                  name:    payload.name,
+                  phone:   payload.phone,
+                  email:   payload.email,
+                  address: payload.address,
+                  items:   items,
+                  pay_method: 'razorpay'
+                }).then(function(cap){
+                  if(cap.ok && cap.data.success){ showDone(cap.data.order_reference, cap.data.bill_url); }
+                  else { showError(orderError(cap.data)); }
+                }).catch(function(){ showError('Payment went through but we could not save the order. Please contact us.'); });
+              },
+              modal: { ondismiss: function(){ showError('Payment cancelled.'); } }
+            });
+            rzp.open();
+          }).catch(function(){ showError('Could not open the payment window. Please try again.'); });
+        }).catch(function(){ showError('Network error \u2014 please try again.'); });
+        return;
+      }
+
+      /* --- COD / UPI / Card: recorded on the server, owner + shopper emailed --- */
+      postJson('/api/orders', payload).then(function(res){
+        if(res.ok && res.data.success){ showDone(res.data.order_reference, res.data.bill_url); }
+        else { showError(orderError(res.data)); }
+      }).catch(function(){ showError('Network error \u2014 please try again.'); });
     });
   }
 
@@ -274,7 +416,7 @@
         else wishlist = wishlist.filter(function(x){ return x !== id; });
         saveWish();
       }
-      showToast(on ? 'Added to wishlist' : 'Removed from wishlist');
+      showToast(on ? T('toast_added_wish', 'Added to wishlist') : T('toast_removed_wish', 'Removed from wishlist'));
     });
   }
   document.querySelectorAll('.fav').forEach(bindFav);
@@ -353,12 +495,12 @@
       } else if(e.key === 'Enter'){
         e.preventDefault();
         const pick = hlIdx >= 0 ? items[hlIdx] : items[0];
-        if(pick) window.location.href = '/product/' + pick.dataset.id;
+        if(pick) window.location.href = '/product/' + encodeURIComponent(pick.dataset.id);
       } else if(e.key === 'Escape'){ closeSug(); }
     });
     sug.addEventListener('click', function(e){
       const item = e.target.closest('.sg-item');
-      if(item) window.location.href = '/product/' + item.dataset.id;
+      if(item) window.location.href = '/product/' + encodeURIComponent(item.dataset.id);
     });
     document.addEventListener('click', function(e){
       if(!e.target.closest('.search')) closeSug();
@@ -409,7 +551,7 @@
     drawerEl.className = 'cart-drawer'; drawerEl.id = 'cartDrawer';
     drawerEl.setAttribute('aria-label', 'Shopping cart');
     drawerEl.innerHTML =
-      '<div class="cd-head"><div><h3>Your Cart</h3><span class="cd-count" id="cdCount"></span></div>' +
+      '<div class="cd-head"><div><h3>' + esc(T('cart_title', 'Your Cart')) + '</h3><span class="cd-count" id="cdCount"></span></div>' +
       '<button class="cd-x" id="cdClose" aria-label="Close cart">\u00D7</button></div>' +
       '<div class="cd-items" id="cdItems"></div>' +
       '<div class="cd-foot" id="cdFoot"></div>';
@@ -452,9 +594,9 @@
       drawerItems.innerHTML =
         '<div class="cd-empty">' +
           '<svg viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 2H2"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>' +
-          '<b>Your cart is empty</b>' +
-          '<p>Discover handwoven sarees from the looms of Banaras and Kanchipuram.</p>' +
-          '<a class="btn-gold" href="/sarees" style="display:inline-flex">BROWSE SAREES</a>' +
+          '<b>' + esc(T('cart_empty_title', 'Your cart is empty')) + '</b>' +
+          '<p>' + esc(T('cart_empty_text', 'Discover handwoven sarees from the looms of Banaras and Kanchipuram.')) + '</p>' +
+          '<a class="btn-gold" href="' + esc(T('cart_empty_link', '/sarees')) + '" style="display:inline-flex">' + esc(T('cart_empty_cta', 'BROWSE SAREES')) + '</a>' +
         '</div>';
       drawerFoot.innerHTML = '';
       return;
@@ -469,20 +611,20 @@
           '<span class="cd-price">' + fmtPrice(p.price) + '</span>' +
           '<div class="cd-row">' +
             '<span class="qty"><button class="q-dec" aria-label="Decrease">\u2212</button><span class="q-val">' + l.qty + '</span><button class="q-inc" aria-label="Increase">+</button></span>' +
-            '<button class="cd-remove" data-id="' + p.id + '">Remove</button>' +
+            '<button class="cd-remove" data-id="' + p.id + '">' + esc(T('cart_remove', 'Remove')) + '</button>' +
           '</div>' +
         '</div></div>';
     }).join('');
     const total = cartTotal();
-    const FREE_SHIP = 4999;
+    const FREE_SHIP = parseFloat(T('cart_free_ship_threshold', '4999')) || 4999;
     const pct = Math.min(100, Math.round(total / FREE_SHIP * 100));
     const remain = FREE_SHIP - total;
     drawerFoot.innerHTML =
-      '<div class="cd-freebar-label">' + (remain > 0 ? 'Add <b>' + fmtPrice(remain) + '</b> more for free express shipping \u2728' : '<b>\u2713 You\u2019ve unlocked free express shipping!</b>') + '</div>' +
+      '<div class="cd-freebar-label">' + (remain > 0 ? T('cart_free_bar_add', 'Add <b>{amount}</b> more for free express shipping \u2728').replace('{amount}', '<b>' + fmtPrice(remain) + '</b>') : '<b>' + esc(T('cart_free_bar_done', '\u2713 You\u2019ve unlocked free express shipping!')) + '</b>') + '</div>' +
       '<div class="cd-freebar"><i style="width:' + pct + '%"></i></div>' +
-      '<div class="cd-sub"><span>Subtotal</span><b>' + fmtPrice(total) + '</b></div>' +
-      '<div class="cd-note">Shipping &amp; taxes calculated at checkout \u00B7 COD available</div>' +
-      '<button class="btn-gold" id="cdCheckout">CHECKOUT' +
+      '<div class="cd-sub"><span>' + esc(T('cart_subtotal', 'Subtotal')) + '</span><b>' + fmtPrice(total) + '</b></div>' +
+      '<div class="cd-note">' + esc(T('cart_note', 'Shipping & taxes calculated at checkout \u00B7 COD available')) + '</div>' +
+      '<button class="btn-gold" id="cdCheckout">' + esc(T('cart_checkout', 'CHECKOUT')) +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>' +
       '</button>';
     drawerFoot.querySelector('#cdCheckout').addEventListener('click', function(){
@@ -501,7 +643,7 @@
     wishEl.className = 'cart-drawer'; wishEl.id = 'wishDrawer';
     wishEl.setAttribute('aria-label', 'Wishlist');
     wishEl.innerHTML =
-      '<div class="cd-head"><div><h3>Wishlist</h3><span class="cd-count" id="wdCount"></span></div>' +
+      '<div class="cd-head"><div><h3>' + esc(T('wish_title', 'Wishlist')) + '</h3><span class="cd-count" id="wdCount"></span></div>' +
       '<button class="cd-x" id="wdClose" aria-label="Close wishlist">\u00D7</button></div>' +
       '<div class="cd-items" id="wdItems"></div>' +
       '<div class="cd-foot" id="wdFoot"></div>';
@@ -532,9 +674,9 @@
       wishItems.innerHTML =
         '<div class="cd-empty">' +
           '<svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5-8.8 10-8.8 10s-8.8-5-8.8-10a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z"/></svg>' +
-          '<b>Your wishlist is empty</b>' +
-          '<p>Tap the \u2665 on any saree to save it here for later.</p>' +
-          '<a class="btn-gold" href="/sarees" style="display:inline-flex">BROWSE SAREES</a>' +
+          '<b>' + esc(T('wish_empty_title', 'Your wishlist is empty')) + '</b>' +
+          '<p>' + esc(T('wish_empty_text', 'Tap the \u2665 on any saree to save it here for later.')) + '</p>' +
+          '<a class="btn-gold" href="' + esc(T('cart_empty_link', '/sarees')) + '" style="display:inline-flex">' + esc(T('cart_empty_cta', 'BROWSE SAREES')) + '</a>' +
         '</div>';
       wishEl.querySelector('#wdFoot').innerHTML = '';
       return;
@@ -548,8 +690,8 @@
           '<span class="cd-name">' + esc(p.name) + '</span>' +
           '<span class="cd-price">' + fmtPrice(p.price) + '</span>' +
           '<div class="wd-row">' +
-            '<button class="cd-add" data-id="' + p.id + '">ADD TO CART</button>' +
-            '<button class="cd-remove" data-id="' + p.id + '">Remove</button>' +
+            '<button class="cd-add" data-id="' + p.id + '">' + esc(T('wish_add', 'ADD TO CART')) + '</button>' +
+            '<button class="cd-remove" data-id="' + p.id + '">' + esc(T('cart_remove', 'Remove')) + '</button>' +
           '</div>' +
         '</div></div>';
     }).join('');
@@ -592,15 +734,15 @@
     else cart.push({ id: id, qty: qty });
     saveCart();
     if(p){
-      showToast(p.name + ' added to cart', { label: 'View Cart', onClick: openDrawer });
+      showToast(p.name + ' ' + T('toast_added_cart', 'added to cart'), { label: T('toast_view_cart', 'View Cart'), onClick: openDrawer });
     } else {
-      showToast('Added to cart', { label: 'View Cart', onClick: openDrawer });
+      showToast(T('toast_added_cart', 'added to cart'), { label: T('toast_view_cart', 'View Cart'), onClick: openDrawer });
     }
   }
   function removeFromCart(id){
     cart = cart.filter(function(l){ return l.id !== id; });
     saveCart();
-    showToast('Removed from cart');
+    showToast(T('toast_removed_cart', 'Removed from cart'));
   }
   function changeQty(id, delta){
     const line = cart.find(function(l){ return l.id === id; });
@@ -646,8 +788,7 @@
     }catch(e){ /* animation is cosmetic */ }
   }
 
-  /* ---------- product card -> detail page (unless a control was clicked) ---------- */
-  document.querySelectorAll('.prod-card[data-id]').forEach(function(card){
+  /* ---------- product card -> detail page (unless a control was clicked) ---------- */      document.querySelectorAll('.prod-card[data-id]').forEach(function(card){
     card.addEventListener('click', function(e){
       if(e.target.closest('.fav, .add, .qv-btn')) return;
       window.location.href = '/product/' + encodeURIComponent(card.dataset.id);
@@ -662,13 +803,13 @@
       qvProduct = p;
       document.getElementById('qvImg').src = p.large;
       document.getElementById('qvImg').alt = p.name;
-      document.getElementById('qvCat').textContent = p.cat.toUpperCase() + ' COLLECTION';
+      document.getElementById('qvCat').textContent = p.cat.toUpperCase() + ' ' + T('pdp_collection_suffix', 'COLLECTION');
       document.getElementById('qvName').textContent = p.name;
       document.getElementById('qvStars').textContent = '\u2605'.repeat(p.rating) + '\u2606'.repeat(5 - p.rating);
-      document.getElementById('qvReviews').textContent = '(' + p.reviews + ' reviews)';
+      document.getElementById('qvReviews').textContent = '(' + p.reviews + ' ' + T('pdp_reviews_suffix', 'reviews') + ')';
       document.getElementById('qvPrice').textContent = fmtPrice(p.price);
       document.getElementById('qvDesc').textContent = p.blurb + ' ' + p.desc;
-      document.getElementById('qvFull').href = '/product/' + p.id;
+      document.getElementById('qvFull').href = '/product/' + encodeURIComponent(p.id);
       qvOverlay.classList.add('open');
       qvOverlay.setAttribute('aria-hidden', 'false');
       document.body.style.overflow = 'hidden';
@@ -694,9 +835,7 @@
     });
     document.getElementById('qvBuy').addEventListener('click', function(){
       if(!qvProduct) return;
-      sessionStorage.setItem('sringaarBuyNow', JSON.stringify({ id: qvProduct.id, qty: 1 }));
-      showToast('Taking you to checkout\u2026');
-      setTimeout(function(){ window.location.href = '/checkout'; }, 700);
+      sessionStorage.setItem('sringaarBuyNow', JSON.stringify({ id: qvProduct.id, qty: 1 }));      showToast(T('toast_going_checkout', 'Taking you to checkout \u2026'));        setTimeout(function(){ window.location.href = '/checkout'; }, 700);
     });
     document.querySelectorAll('.qv-size').forEach(function(s){
       s.addEventListener('click', function(){
@@ -752,65 +891,28 @@
     goT(0); autoT();
   }
 
-  /* ---------- product detail page ---------- */
+  /* ---------- product detail page ----------
+     The PDP markup is server-rendered in resources/views/product.blade.php so the
+     product name, price, description and specs are present in the initial HTML for
+     crawlers. Everything below only wires up interaction. */
   const pdWrap = document.getElementById('pdWrap');
-  if(pdWrap && typeof PRODUCTS !== 'undefined'){
+  if(pdWrap){
+    // Laravel injects window.SR_PRODUCT_ID; the legacy static page used ?id=.
     const pid = window.SR_PRODUCT_ID || new URLSearchParams(window.location.search).get('id');
-    const prod = PRODUCTS.find(function(p){ return p.id === pid; });
-    if(prod){
-      document.title = prod.name + ' \u2014 Sringaar';
-      const stars = '\u2605'.repeat(prod.rating) + '\u2606'.repeat(5 - prod.rating);
-      pdWrap.innerHTML =
-        '<div class="pd-gallery reveal">' +
-          '<div class="pd-main" id="pdMain">' +
-            '<img id="pdImg" class="zoom-origin" src="' + prod.large + '" alt="' + esc(prod.name) + '">' +
-            '<span class="pd-zoom-hint">Hover to zoom \u00B7 Click to expand</span>' +
-          '</div>' +
-          '<div class="pd-thumbs" id="pdThumbs">' +
-            '<button class="on" data-src="' + prod.large + '"><img src="' + prod.large + '" alt=""></button>' +
-            '<button data-src="' + prod.img + '"><img src="' + prod.img + '" alt=""></button>' +
-            '<button data-src="' + prod.img2 + '"><img src="' + prod.img2 + '" alt=""></button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="pd-info">' +
-          '<div class="eyebrow">' + prod.cat.toUpperCase() + ' COLLECTION</div>' +
-          '<h1 class="pd-name">' + prod.name + '</h1>' +
-          '<div class="rating pd-rating"><span class="stars">' + stars + '</span> (' + prod.reviews + ' reviews)</div>' +
-          '<div class="pd-price" data-price="' + prod.price + '">' + fmtPrice(prod.price) + '</div>' +
-          '<p class="pd-desc">' + prod.desc + '</p>' +
-          '<div class="pd-actions">' +
-            '<button class="btn-gold" id="buyNow">BUY NOW' +
-              '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>' +
-            '</button>' +
-            '<button class="btn-line pd-add" id="pdAdd">ADD TO CART</button>' +
-            '<button class="sg-link" id="sgOpen" type="button">Size &amp; Blouse Guide</button>' +
-          '</div>' +
-          '<div class="pd-trust">' +
-            '<span>\u2713 Free shipping across India</span>' +
-            '<span>\u2713 7-day easy returns</span>' +
-            '<span>\u2713 Cash on delivery</span>' +
-          '</div>' +
-          '<dl class="pd-specs">' +
-            '<div><dt>Fabric</dt><dd>' + prod.fabric + '</dd></div>' +
-            '<div><dt>Weave</dt><dd>' + prod.weave + '</dd></div>' +
-            '<div><dt>Length</dt><dd>' + prod.length + '</dd></div>' +
-            '<div><dt>Care</dt><dd>' + prod.care + '</dd></div>' +
-          '</dl>' +
-        '</div>';
-      pdWrap.classList.add('in-view');
-      pdWrap.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('in'); });
-      const crumbName = document.getElementById('crumbName');
-      if(crumbName) crumbName.textContent = prod.name;
+    const prod = (typeof PRODUCTS !== 'undefined') ? PRODUCTS.find(function(p){ return p.id === pid; }) : null;
+    const pdId = (prod && prod.id) || pid;
 
-      document.getElementById('pdAdd').addEventListener('click', function(e){
-        flyToCart(e.target);
-        addToCart(prod.id, 1);
-      });
-      document.getElementById('buyNow').addEventListener('click', function(){
-        sessionStorage.setItem('sringaarBuyNow', JSON.stringify({ id: prod.id, qty: 1 }));
-        showToast('Taking you to checkout\u2026');
-        setTimeout(function(){ window.location.href = '/checkout'; }, 900);
-      });
+    const pdAddBtn = document.getElementById('pdAdd');
+    if(pdAddBtn) pdAddBtn.addEventListener('click', function(e){
+      flyToCart(e.target);
+      addToCart(pdId, 1);
+    });
+    const buyNowBtn = document.getElementById('buyNow');
+    if(buyNowBtn) buyNowBtn.addEventListener('click', function(){
+      sessionStorage.setItem('sringaarBuyNow', JSON.stringify({ id: pdId, qty: 1 }));
+      showToast(T('toast_going_checkout', 'Taking you to checkout \u2026'));
+      setTimeout(function(){ window.location.href = '/checkout'; }, 900);
+    });
 
       /* gallery: thumbs + zoom + lightbox */
       const main = document.getElementById('pdImg');
@@ -880,15 +982,15 @@
       try{
         const KEY = 'sringaarRecent';
         let recent = JSON.parse(localStorage.getItem(KEY) || '[]');
-        recent = recent.filter(function(x){ return x && x.id && x.id !== prod.id; });
-        recent.unshift({ id: prod.id, at: Date.now() });
+        recent = recent.filter(function(x){ return x && x.id && x.id !== pdId; });
+        recent.unshift({ id: pdId, at: Date.now() });
         localStorage.setItem(KEY, JSON.stringify(recent.slice(0, 8)));
-        const others = recent.filter(function(r){ return r.id !== prod.id; })
+        const others = recent.filter(function(r){ return r.id !== pdId; })
           .map(function(r){ return PRODUCTS.find(function(p){ return p.id === r.id; }); }).filter(Boolean).slice(0, 6);
         if(others.length){
           const sec = document.createElement('section');
           sec.className = 'rv-sec';
-          sec.innerHTML = '<div class="wrap"><h3 class="rv-title">Recently Viewed</h3><div class="rv-track">' +
+          sec.innerHTML = '<div class="wrap"><h3 class="rv-title">' + esc(T('pdp_recent_title', 'Recently Viewed')) + '</h3><div class="rv-track">' +
             others.map(function(p){
               return '<div class="rv-card" data-id="' + p.id + '">' +
                 '<div class="rv-photo"><img src="' + p.img + '" alt="' + esc(p.name) + '" loading="lazy"></div>' +
@@ -906,30 +1008,8 @@
         }
       }catch(e){ /* localStorage optional */ }
 
-      /* related products (same category first, then others) */
-      const rel = document.getElementById('relatedGrid');
-      const others = PRODUCTS.filter(function(p){ return p.id !== prod.id; })
-        .sort(function(a, b){ return (b.cat === prod.cat) - (a.cat === prod.cat); })
-        .slice(0, 4);
-      rel.innerHTML = others.map(function(p, i){
-        const s = '\u2605'.repeat(p.rating) + '\u2606'.repeat(5 - p.rating);
-        return '<article class="prod-card reveal in" data-id="' + p.id + '" style="--d:' + (i * 0.06) + 's">' +
-          '<div class="prod-photo">' +
-            '<img src="' + p.img + '" alt="' + p.name + '" loading="lazy">' +
-            '<button class="fav" aria-label="Add to wishlist"><svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5-8.8 10-8.8 10s-8.8-5-8.8-10a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z"/></svg></button>' +
-            '<button class="add">ADD TO CART</button>' +
-          '</div>' +
-          '<div class="prod-info"><h4>' + p.name + '</h4>' +
-          '<div class="price" data-price="' + p.price + '">' + fmtPrice(p.price) + '</div>' +
-          '<div class="rating"><span class="stars">' + s + '</span></div></div>' +
-        '</article>';
-      }).join('');
-      bindDynamicCardEvents(rel);
-    } else {
-      pdWrap.hidden = true;
-      const miss = document.getElementById('pdMissing');
-      if(miss) miss.hidden = false;
-    }
+      /* Related products are rendered server-side in the Blade view, so the
+         links are already in the HTML — nothing to build here. */
   }
 
   function bindDynamicCardEvents(scope){
@@ -974,20 +1054,17 @@
       sg.innerHTML =
         '<div class="sg-modal" role="dialog" aria-modal="true" aria-label="Size and blouse guide">' +
           '<button class="qv-x" id="sgClose" aria-label="Close">\u00D7</button>' +
-          '<h3>Size &amp; Blouse Guide</h3>' +
-          '<p class="sg-lead">Saree lengths are standard \u2014 the blouse piece is what you get stitched. Here\u2019s how to pick your blouse size.</p>' +
+          '<h3>' + esc(T('size_guide_title', 'Size & Blouse Guide')) + '</h3>' +
+          '<p class="sg-lead">' + esc(T('size_guide_lead', 'Saree lengths are standard \u2014 the blouse piece is what you get stitched.')) + '</p>' +
           '<table class="sg-table"><thead><tr><th>Blouse Size</th><th>Bust (in)</th><th>Waist (in)</th><th>Blouse piece needed</th></tr></thead><tbody>' +
-            '<tr><td>XS</td><td>30\u201332</td><td>24\u201326</td><td>0.7 m</td></tr>' +
-            '<tr><td>S</td><td>32\u201334</td><td>26\u201328</td><td>0.8 m</td></tr>' +
-            '<tr><td>M</td><td>34\u201336</td><td>28\u201330</td><td>0.8 m</td></tr>' +
-            '<tr><td>L</td><td>36\u201338</td><td>30\u201332</td><td>0.9 m</td></tr>' +
-            '<tr><td>XL</td><td>38\u201340</td><td>32\u201334</td><td>0.9 m</td></tr>' +
-            '<tr><td>XXL</td><td>40\u201342</td><td>34\u201336</td><td>1.0 m</td></tr>' +
+            Tlines('size_guide_table', 'XS | 30\u201332 | 24\u201326 | 0.7 m\nS | 32\u201334 | 26\u201328 | 0.8 m\nM | 34\u201336 | 28\u201330 | 0.8 m\nL | 36\u201338 | 30\u201332 | 0.9 m\nXL | 38\u201340 | 32\u201334 | 0.9 m\nXXL | 40\u201342 | 34\u201336 | 1.0 m').map(function(row){
+              return '<tr>' + row.split('|').map(function(cell){ return '<td>' + esc(cell.trim()) + '</td>'; }).join('') + '</tr>';
+            }).join('') +
           '</tbody></table>' +
           '<div class="sg-tips">' +
-            '<div><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><polyline points="20 6 9 17 4 12"/></svg><span>All sarees include an unstitched blouse piece matching the fabric \u2014 the running length shown in specs includes it.</span></div>' +
-            '<div><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><polyline points="20 6 9 17 4 12"/></svg><span>Between sizes? Always size up \u2014 tailors can take in, but letting out is limited by seam allowance.</span></div>' +
-            '<div><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><polyline points="20 6 9 17 4 12"/></svg><span>Measure over the inner wear you\u2019ll actually drape with, and keep the tape parallel to the floor.</span></div>' +
+            Tlines('size_guide_tips', 'All sarees include an unstitched blouse piece matching the fabric.\nBetween sizes? Always size up \u2014 tailors can take in, but letting out is limited by seam allowance.\nMeasure over the inner wear you\u2019ll actually drape with, and keep the tape parallel to the floor.').map(function(tip){
+              return '<div><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6"><polyline points="20 6 9 17 4 12"/></svg><span>' + esc(tip) + '</span></div>';
+            }).join('') +
           '</div>' +
         '</div>';
       document.body.appendChild(sg);
@@ -1014,7 +1091,7 @@
     form.addEventListener('submit', function(e){
       e.preventDefault();
       form.reset();
-      showToast('Welcome to the Circle! Your 10% code is on its way \u2728');
+      showToast(T('news_done', 'Welcome to the Circle! Your 10% code is on its way \u2728'));
     });
   }
   bindNewsForm('newsForm');
@@ -1027,7 +1104,7 @@
       e.preventDefault();
       if(!contactForm.checkValidity()){ contactForm.reportValidity(); return; }
       contactForm.reset();
-      showToast('Message sent! We\u2019ll reply within a day.');
+      showToast(T('contact_done', 'Message sent! We\u2019ll reply within a day.'));
     });
   }
 
@@ -1095,6 +1172,17 @@
       window.__applyShopView = applyView;
     }
 
+    /* Category filtering is URL-driven: the chips are real links to
+       /sarees?cat=<slug>, the server renders only that category's products,
+       and ?cat= keeps the shop shareable and bookmarkable. We only read it
+       back here so the sort + price controls keep respecting the category. */
+    function activeFilterFromUrl(){
+      const cat = new URLSearchParams(window.location.search).get('cat');
+      if(cat) return cat;
+      const on = filterBar.querySelector('.chip.active');
+      return (on && on.dataset.filter) || 'all';
+    }
+
     function runFilter(){
       if(window.__applyShopView){ window.__applyShopView(); return; }
       let visible = 0;
@@ -1105,20 +1193,9 @@
       });
       if(noResults) noResults.hidden = visible > 0;
     }
-    chips.forEach(function(chip){
-      chip.addEventListener('click', function(){
-        chips.forEach(function(c){ c.classList.remove('active'); });
-        chip.classList.add('active');
-        activeFilter = chip.dataset.filter;
-        runFilter();
-      });
-    });
-    /* deep link: /sarees?cat=kanjivaram preselects the matching chip */
-    const catParam = new URLSearchParams(window.location.search).get('cat');
-    if(catParam){
-      const target = Array.prototype.find.call(chips, function(c){ return c.dataset.filter === catParam; });
-      if(target) target.click();
-    }
+
+    activeFilter = activeFilterFromUrl();
+    runFilter();
   }
 
   /* ---------- scroll ticker: progress, sticky, parallax ---------- */
@@ -1310,17 +1387,18 @@
   /* ---------- mega menu: upgrade Category nav-drop into a full-width mega menu ---------- */
   (function megaInit(){
     const drops = document.querySelectorAll('.nav-drop');
-    // Categories come from the Laravel DB (injected server-side); static fallback kept for safety
-    const catList = (window.SR_CATEGORY_DATA && window.SR_CATEGORY_DATA.length)
-      ? window.SR_CATEGORY_DATA
-      : [
-          { name: 'Kanjivaram', slug: 'kanjivaram', image: 'https://images.pexels.com/photos/31540068/pexels-photo-31540068.jpeg?auto=compress&cs=tinysrgb&w=320' },
-          { name: 'Banarasi', slug: 'banarasi', image: 'https://images.pexels.com/photos/32161001/pexels-photo-32161001.jpeg?auto=compress&cs=tinysrgb&w=320' },
-          { name: 'Chiffon', slug: 'chiffon', image: 'https://images.pexels.com/photos/35463259/pexels-photo-35463259.jpeg?auto=compress&cs=tinysrgb&w=320' },
-          { name: 'Georgette', slug: 'georgette', image: 'https://images.pexels.com/photos/31302931/pexels-photo-31302931.jpeg?auto=compress&cs=tinysrgb&w=320' },
-          { name: 'Silk', slug: 'silk', image: 'https://images.pexels.com/photos/32806336/pexels-photo-32806336.jpeg?auto=compress&cs=tinysrgb&w=320' },
-          { name: 'Party Wear', slug: 'party', image: 'https://images.pexels.com/photos/30238565/pexels-photo-30238565.jpeg?auto=compress&cs=tinysrgb&w=320' }
-        ];
+    const catImgs = {
+      kanjivaram: 'https://images.pexels.com/photos/31540068/pexels-photo-31540068.jpeg?auto=compress&cs=tinysrgb&w=320',
+      banarasi: 'https://images.pexels.com/photos/32161001/pexels-photo-32161001.jpeg?auto=compress&cs=tinysrgb&w=320',
+      chiffon: 'https://images.pexels.com/photos/35463259/pexels-photo-35463259.jpeg?auto=compress&cs=tinysrgb&w=320',
+      georgette: 'https://images.pexels.com/photos/31302931/pexels-photo-31302931.jpeg?auto=compress&cs=tinysrgb&w=320',
+      silk: 'https://images.pexels.com/photos/32806336/pexels-photo-32806336.jpeg?auto=compress&cs=tinysrgb&w=320',
+      party: 'https://images.pexels.com/photos/30238565/pexels-photo-30238565.jpeg?auto=compress&cs=tinysrgb&w=320'
+    };
+    const catNames = {
+      kanjivaram: 'Kanjivaram', banarasi: 'Banarasi', chiffon: 'Chiffon',
+      georgette: 'Georgette', silk: 'Silk', party: 'Party Wear'
+    };
     drops.forEach(function(drop){
       const btn = drop.querySelector('.nav-drop-btn');
       if(!btn || !/category/i.test(btn.textContent) || drop.dataset.mega) return;
@@ -1330,9 +1408,9 @@
       const mega = document.createElement('div');
       mega.className = 'mega-menu';
       let cols = '';
-      catList.forEach(function(cat){
-        cols += '<div class="mega-col"><a href="/sarees?cat=' + cat.slug + '">' +
-          '<div class="mega-card"><img src="' + cat.image + '" alt="' + cat.name + ' sarees" loading="lazy"><b>' + cat.name + '</b></div>' +
+      Object.keys(catImgs).forEach(function(cat){
+        cols += '<div class="mega-col"><a href="/sarees">' +
+          '<div class="mega-card"><img src="' + catImgs[cat] + '" alt="' + catNames[cat] + ' sarees" loading="lazy"><b>' + catNames[cat] + '</b></div>' +
           '</a></div>';
       });
       cols += '<div class="mega-col"><a href="/collections"><div class="mega-card mega-cta"><b>New Festive<br>Collection \u2192</b></div></a></div>';
@@ -1344,17 +1422,15 @@
   /* ---------- mobile bottom nav ---------- */
   (function bottomNavInit(){
     if(document.querySelector('.bottom-nav')) return;
-    const path = location.pathname.replace(/\/+$/, '');
-    const page = path.split('/').pop() || '';
-    const isProduct = /product/.test(path);
-    const isHome = path === '' || path === '/';
+    const page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    const isProduct = /product\//.test(location.pathname) || /\?id=/.test(location.search);
     const nav = document.createElement('nav');
     nav.className = 'bottom-nav';
     nav.setAttribute('aria-label', 'Mobile navigation');
     function cls(f){ return f ? ' class="active"' : ''; }
     nav.innerHTML =
-      '<a href="/"' + cls(isHome || isProduct) + '><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</a>' +
-      '<a href="/sarees"' + cls(page === 'sarees' || page === 'collections') + '><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>Shop</a>' +
+      '<a href="/"' + cls(page === '' || page === 'index.html' || isProduct) + '><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Home</a>' +
+      '<a href="/sarees"' + cls(page === '/sarees' || page === '/collections') + '><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/></svg>Shop</a>' +
       '<a href="#" id="bnSearch"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.6" y2="16.6"/></svg>Search</a>' +
       '<a href="#" id="bnWish"><svg viewBox="0 0 24 24"><path d="M20.8 8.6c0 5-8.8 10-8.8 10s-8.8-5-8.8-10a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z"/></svg>Wishlist<span class="bn-badge" id="bnWishBadge" style="display:none">0</span></a>' +
       '<a href="#" id="bnCart"><svg viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 2H2"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>Cart<span class="bn-badge" id="bnCartBadge">0</span></a>';
@@ -1365,6 +1441,14 @@
       e.preventDefault();
       if(toggle) toggle.click();
       else window.location.href = '/sarees';
+    });
+    window.addEventListener('popstate', syncBottomBadges);
+    window.addEventListener('storage', syncBottomBadges);
+    document.addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){
+        const open = document.querySelector('.cart-drawer.open, .mega-menu.open, .search-panel.open');
+        if(open){ if(toggle) toggle.click(); return; }
+      }
     });
     const wishBtn = nav.querySelector('#bnWish');
     if(wishBtn) wishBtn.addEventListener('click', function(e){
@@ -1443,69 +1527,5 @@
         function(){ const th = document.querySelectorAll('#pdThumbs button'); for(let i = 0; i < th.length - 1; i++){ if(th[i].classList.contains('on')){ th[i + 1].click(); return; } } },
         function(){ const th = document.querySelectorAll('#pdThumbs button'); for(let i = 1; i < th.length; i++){ if(th[i].classList.contains('on')){ th[i - 1].click(); return; } } });
     }
-  })();
-
-  /* ---------- silk veil page transition ---------- */
-  (function(){
-    const veil = document.getElementById('veil');
-    if(!veil) return;
-
-    const D = {
-      cover: RM ? 0 : 700,   // panes rise over the old page
-      rest: RM ? 0 : 220,    // brief hold on the closed veil
-      lift: RM ? 0 : 1050    // panes lift off the new page
-    };
-    let current = null;      // avoid re-covering the page we're already on
-
-    function navigate(url){
-      try{ sessionStorage.setItem('srVeil', String(Date.now())); }catch(e){}
-      veil.classList.remove('lift', 'reset');
-      veil.classList.add('cover');
-      setTimeout(function(){ window.location.href = url; }, RM ? 0 : D.cover + D.rest - 100);
-      if(RM) veil.classList.remove('cover');
-    }
-
-    // entrance: if we just navigated here under the veil, hold it closed, then lift
-    let fresh = false;
-    try{
-      const v = sessionStorage.getItem('srVeil');
-      if(v && Date.now() - Number(v) < 6000){ fresh = true; sessionStorage.removeItem('srVeil'); }
-    }catch(e){}
-    if(fresh && !RM){
-      veil.classList.add('hold');
-      document.documentElement.classList.add('veil-busy');
-      setTimeout(function(){
-        veil.classList.remove('hold');
-        veil.classList.add('lift');
-        document.documentElement.classList.remove('veil-busy');
-        setTimeout(function(){ veil.classList.remove('lift'); veil.classList.add('reset'); }, D.lift + 150);
-      }, D.rest);
-    }
-
-    document.addEventListener('click', function(e){
-      const a = e.target.closest('a');
-      if(!a) return;
-      const href = a.getAttribute('href');
-      if(!href || href.charAt(0) === '#') return;
-      const url = new URL(a.href, location.href);
-      if(url.origin !== location.origin) return;             // external
-      if(url.pathname === location.pathname && url.search === location.search) return;
-      if(a.hasAttribute('download') || a.target === '_blank') return;
-      if(url.pathname + url.search === current) return;
-      if(e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      current = url.pathname + url.search;
-      e.preventDefault();
-      navigate(url.href);
-    }, true);
-
-    // history restoration (back/forward, bfcache) must never strand the veil
-    window.addEventListener('pageshow', function(ev){
-      if(ev.persisted){
-        veil.classList.remove('hold', 'lift', 'cover');
-        veil.classList.add('reset');
-        document.documentElement.classList.remove('veil-busy');
-        try{ sessionStorage.removeItem('srVeil'); }catch(err){}
-      }
-    });
   })();
 })();

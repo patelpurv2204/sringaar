@@ -1,13 +1,16 @@
 @extends('layouts.app')
 
+@section('title', App\Models\Setting::text('seo_title_about'))
+@section('meta_description', App\Models\Setting::text('seo_desc_about'))
+
 @section('page_hero')
 <!-- ============ PAGE HEADER ============ -->
 <section class="page-hero">
   @include('partials.header')
   <div class="wrap page-hero-inner">
     <div class="crumbs reveal"><a href="{{ route('home') }}">Home</a><span>/</span>About Us</div>
-    <h1 class="reveal" style="--d:.1s">The House of Sringaar</h1>
-    <p class="reveal" style="--d:.2s">A saree house built on looms, not factories — and on the hands that keep the craft alive.</p>
+    <h1 class="reveal" style="--d:.1s">{{ App\Models\Setting::text('about_title') }}</h1>
+    <p class="reveal" style="--d:.2s">{{ App\Models\Setting::text('about_subtitle') }}</p>
   </div>
   <svg class="deco deco-r" viewBox="0 0 200 300" stroke-width="1.1" aria-hidden="true">
     <path d="M30 295 C70 230 45 160 95 105 S150 55 175 25"/>
@@ -24,44 +27,40 @@
   <section class="about-sec">
     <div class="wrap">
       <div class="about-grid">
-        <div class="about-media reveal"><img src="https://images.pexels.com/photos/7232399/pexels-photo-7232399.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Silk threads on a handloom" loading="lazy"></div>
+        <div class="about-media reveal"><img src="{{ App\Models\Setting::text('about_story_image') }}" alt="{{ App\Models\Setting::text('about_story_image_alt') }}" loading="lazy"></div>
+        @php($stats = collect(preg_split('/\r?\n/', App\Models\Setting::text('about_stats')))->filter(fn ($l) => trim($l) !== ''))
         <div class="about-copy reveal" style="--d:.15s">
-          <div class="eyebrow">OUR STORY</div>
-          <h2>Woven, Not Manufactured</h2>
-          <p>Sringaar began at a single loom in Banaras with one belief: a saree should outlive trends. Every piece we offer is woven by hand &mdash; many take weeks, some take months &mdash; by weaver families whose craft goes back generations.</p>
-          <p>We buy directly from the looms, pay fair prices, and ship across India with the same care the weavers put in. When you drape a Sringaar saree, you wear someone&rsquo;s patience, skill and pride.</p>
+          <div class="eyebrow">{{ App\Models\Setting::text('about_story_eyebrow') }}</div>
+          <h2>{{ App\Models\Setting::text('about_story_title') }}</h2>
+          <p>{{ App\Models\Setting::text('about_story_p1') }}</p>
+          <p>{{ App\Models\Setting::text('about_story_p2') }}</p>
           <div class="stats">
-            <div class="stat"><b>40+</b><span>Weaver families</span></div>
-            <div class="stat"><b>12k</b><span>Happy customers</span></div>
-            <div class="stat"><b>28</b><span>Years of craft</span></div>
+            @foreach($stats as $line)
+            @php($parts = array_map('trim', explode('|', $line, 2)))
+            <div class="stat"><b>{{ $parts[0] ?? '' }}</b><span>{{ $parts[1] ?? '' }}</span></div>
+            @endforeach
           </div>
         </div>
       </div>
+      @php($values = collect(preg_split('/\r?\n/', App\Models\Setting::text('about_values')))->filter(fn ($l) => trim($l) !== ''))
       <div class="value-grid">
-        <div class="value-card reveal" style="--d:.05s">
-          <div class="eyebrow">01</div>
-          <h3>Authentic Weaves</h3>
-          <p>Every saree is traced back to its loom and its weaver. No power-loom imitations, ever.</p>
+        @foreach($values as $i => $line)
+        @php($parts = array_map('trim', explode('|', $line, 2)))
+        <div class="value-card reveal" style="--d:{{ number_format(0.05 + $i * 0.1, 2) }}s">
+          <div class="eyebrow">{{ str_pad((string) ($i + 1), 2, '0', STR_PAD_LEFT) }}</div>
+          <h3>{{ $parts[0] ?? '' }}</h3>
+          <p>{{ $parts[1] ?? '' }}</p>
         </div>
-        <div class="value-card reveal" style="--d:.15s">
-          <div class="eyebrow">02</div>
-          <h3>Fair by Design</h3>
-          <p>We partner directly with artisan families, so the hands that weave earn what they deserve.</p>
-        </div>
-        <div class="value-card reveal" style="--d:.25s">
-          <div class="eyebrow">03</div>
-          <h3>Made to Last</h3>
-          <p>Silk, zari and time. Our sarees are heirlooms &mdash; designed to be passed down, not discarded.</p>
-        </div>
+        @endforeach
       </div>
       <section class="story-sec about-band">
         <div class="story">
-          <div class="story-fabric reveal"><img src="https://images.pexels.com/photos/34060812/pexels-photo-34060812.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Festive saree" loading="lazy"></div>
+          <div class="story-fabric reveal"><img src="{{ App\Models\Setting::text('about_band_image') }}" alt="{{ App\Models\Setting::text('about_band_image_alt') }}" loading="lazy"></div>
           <div class="story-copy reveal" style="--d:.2s">
             <img class="logo-img" src="{{ asset('img/logo.jpeg') }}" alt="Sringaar logo">
-            <h3>Tradition Meets Timeless Beauty</h3>
-            <p>That is not just our tagline &mdash; it is the test every saree must pass before it reaches you.</p>
-            <a class="btn-line magnetic" href="{{ route('collections') }}">EXPLORE COLLECTIONS
+            <h3>{{ App\Models\Setting::text('about_band_title') }}</h3>
+            <p>{{ App\Models\Setting::text('about_band_text') }}</p>
+            <a class="btn-line magnetic" href="{{ route('collections') }}">{{ App\Models\Setting::text('about_band_cta') }}
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
             </a>
           </div>

@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -15,9 +14,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        // Categories must exist first: products.category_id references categories.id.
         $this->call([
-            ProductSeeder::class,
             SiteContentSeeder::class,
+            ProductSeeder::class,
+            AdminSeeder::class,
         ]);
     }
 }

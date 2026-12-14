@@ -1,13 +1,19 @@
 @extends('layouts.app')
 
+@php($activeCategory = $activeCat ? $categories->firstWhere('slug', $activeCat) : null)
+
+{{-- Each category is its own landing page for search: unique title + description. --}}
+@section('title', $activeCategory ? ($activeCategory->page_title ?: $activeCategory->name) . App\Models\Setting::text('seo_title_suffix') : App\Models\Setting::text('seo_title_shop'))
+@section('meta_description', $activeCategory ? ($activeCategory->description ?: App\Models\Setting::text('seo_desc_shop')) : App\Models\Setting::text('seo_desc_shop'))
+
 @section('page_hero')
 <!-- ============ PAGE HEADER ============ -->
 <section class="page-hero">
   @include('partials.header')
   <div class="wrap page-hero-inner">
-    <div class="crumbs reveal"><a href="{{ route('home') }}">Home</a><span>/</span>Sarees</div>
-    <h1 class="reveal" style="--d:.1s">The Saree Edit</h1>
-    <p class="reveal" style="--d:.2s">Every drape, handpicked from the looms of Banaras, Kanchipuram and beyond.</p>
+    <div class="crumbs reveal"><a href="{{ route('home') }}">Home</a><span>/</span><a href="{{ route('sarees') }}">Sarees</a>@if($activeCategory)<span>/</span>{{ $activeCategory->name }}@endif</div>
+    <h1 class="reveal" style="--d:.1s">{{ $activeCategory->name ?? App\Models\Setting::text('shop_title') }}</h1>
+    <p class="reveal" style="--d:.2s">{{ $activeCategory?->heading ?: App\Models\Setting::text('shop_subtitle') }}</p>
   </div>
   <svg class="deco deco-r" viewBox="0 0 200 300" stroke-width="1.1" aria-hidden="true">
     <path d="M30 295 C70 230 45 160 95 105 S150 55 175 25"/>
@@ -24,9 +30,9 @@
   <section class="shop-sec">
     <div class="wrap">
       <div class="filter-bar reveal">
-        <button class="chip active" data-filter="all">All</button>
+        <a class="chip {{ !$activeCat ? 'active' : '' }}" data-filter="all" href="{{ route('sarees') }}">{{ App\Models\Setting::text('shop_all_label') }}</a>
         @foreach($categories as $c)
-        <button class="chip" data-filter="{{ $c->slug }}">{{ $c->name }}</button>
+        <a class="chip {{ $activeCat == $c->slug ? 'active' : '' }}" data-filter="{{ $c->slug }}" href="{{ route('sarees', ['cat' => $c->slug]) }}">{{ $c->name }}</a>
         @endforeach
       </div>
       <div class="shop-controls"></div>
@@ -35,7 +41,7 @@
         @include('partials.product-card', ['p' => $p, 'd' => 0.05 + $i * 0.05])
         @endforeach
       </div>
-      <p class="no-results reveal" hidden>No sarees found in this category yet &mdash; new weaves are on their way.</p>
+      <p class="no-results reveal" hidden>{{ App\Models\Setting::text('shop_no_results') }}</p>
     </div>
   </section>
 </main>

@@ -22,14 +22,14 @@ class SiteContentSeeder extends Seeder
         foreach ($slides as $s) { HeroSlide::create($s); }
 
         /* ---------------- Categories ---------------- */
-        Category::truncate();
+        Category::query()->delete(); // DELETE (not TRUNCATE) so the products FK cascade works
         $cats = [
-            ['name' => 'Kanjivaram', 'slug' => 'kanjivaram', 'image' => 'https://images.pexels.com/photos/31540068/pexels-photo-31540068.jpeg?auto=compress&cs=tinysrgb&w=320', 'sort_order' => 1],
-            ['name' => 'Banarasi',   'slug' => 'banarasi',   'image' => 'https://images.pexels.com/photos/32161001/pexels-photo-32161001.jpeg?auto=compress&cs=tinysrgb&w=320', 'sort_order' => 2],
-            ['name' => 'Chiffon',    'slug' => 'chiffon',    'image' => 'https://images.pexels.com/photos/35463259/pexels-photo-35463259.jpeg?auto=compress&cs=tinysrgb&w=320', 'sort_order' => 3],
-            ['name' => 'Georgette',  'slug' => 'georgette',  'image' => 'https://images.pexels.com/photos/31302931/pexels-photo-31302931.jpeg?auto=compress&cs=tinysrgb&w=320', 'sort_order' => 4],
-            ['name' => 'Silk',       'slug' => 'silk',       'image' => 'https://images.pexels.com/photos/32806336/pexels-photo-32806336.jpeg?auto=compress&cs=tinysrgb&w=320', 'sort_order' => 5],
-            ['name' => 'Party Wear', 'slug' => 'party',      'image' => 'https://images.pexels.com/photos/30238565/pexels-photo-30238565.jpeg?auto=compress&cs=tinysrgb&w=320', 'sort_order' => 6],
+            ['name' => 'Kanjivaram', 'slug' => 'kanjivaram', 'image' => 'https://images.pexels.com/photos/31540068/pexels-photo-31540068.jpeg?auto=compress&cs=tinysrgb&w=320', 'item_no' => 1],
+            ['name' => 'Banarasi',   'slug' => 'banarasi',   'image' => 'https://images.pexels.com/photos/32161001/pexels-photo-32161001.jpeg?auto=compress&cs=tinysrgb&w=320', 'item_no' => 2],
+            ['name' => 'Chiffon',    'slug' => 'chiffon',    'image' => 'https://images.pexels.com/photos/35463259/pexels-photo-35463259.jpeg?auto=compress&cs=tinysrgb&w=320', 'item_no' => 3],
+            ['name' => 'Georgette',  'slug' => 'georgette',  'image' => 'https://images.pexels.com/photos/31302931/pexels-photo-31302931.jpeg?auto=compress&cs=tinysrgb&w=320', 'item_no' => 4],
+            ['name' => 'Silk',       'slug' => 'silk',       'image' => 'https://images.pexels.com/photos/32806336/pexels-photo-32806336.jpeg?auto=compress&cs=tinysrgb&w=320', 'item_no' => 5],
+            ['name' => 'Party Wear', 'slug' => 'party',      'image' => 'https://images.pexels.com/photos/30238565/pexels-photo-30238565.jpeg?auto=compress&cs=tinysrgb&w=320', 'item_no' => 6],
         ];
         foreach ($cats as $c) { Category::create($c); }
 

@@ -1,5 +1,8 @@
 @extends('layouts.app')
 
+@section('title', 'Create an Account' . App\Models\Setting::text('seo_title_suffix'))
+@section('meta_robots', 'noindex, follow')
+
 @section('page_hero')
 <section class="page-hero">
   @include('partials.header')

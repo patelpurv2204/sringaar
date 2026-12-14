@@ -9,15 +9,17 @@
       <div class="rating"><span class="stars" id="qvStars"></span> <span id="qvReviews"></span></div>
       <div class="qv-price" id="qvPrice"></div>
       <p class="qv-desc" id="qvDesc"></p>
+      @php($qvVariants = collect(preg_split('/\r?\n/', App\Models\Setting::text('qv_variants')))->filter(fn ($l) => trim($l) !== ''))
       <div class="qv-sizes">
-        <span class="qv-size on">With blouse piece</span>
-        <span class="qv-size">Unstitched blouse</span>
+        @foreach($qvVariants as $i => $variant)
+        <span class="qv-size {{ $i === 0 ? 'on' : '' }}">{{ trim($variant) }}</span>
+        @endforeach
       </div>
       <div class="qv-actions">
-        <button class="btn-gold" id="qvBuy">BUY NOW</button>
-        <button class="btn-line" id="qvAdd">ADD TO CART</button>
+        <button class="btn-gold" id="qvBuy">{{ App\Models\Setting::text('qv_buy') }}</button>
+        <button class="btn-line" id="qvAdd">{{ App\Models\Setting::text('qv_add') }}</button>
       </div>
-      <a class="qv-full" id="qvFull" href="#">View full details &rarr;</a>
+      <a class="qv-full" id="qvFull" href="#">{{ App\Models\Setting::text('qv_full') }}</a>
     </div>
   </div>
 </div>
