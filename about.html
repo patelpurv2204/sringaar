@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>About Us — Sringaar</title>
+<link rel="icon" type="image/jpeg" href="logo.jpeg">
+<link rel="apple-touch-icon" href="logo.jpeg">
+<meta name="theme-color" content="#0d0b0a">
+<meta property="og:title" content="About Us — Sringaar">
+<meta property="og:description" content="Handcrafted sarees from the looms of Banaras, Kanchipuram and beyond — delivered across India.">
+<meta property="og:image" content="logo.jpeg">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,500;1,600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('anim')</script>
+<link rel="stylesheet" href="style.css?v=2">
+<noscript><style>.loader{display:none!important}body{overflow:auto!important}</style></noscript>
+</head>
+<body>
+<!-- ============ ANNOUNCEMENT BAR ============ -->
+<div class="announce" id="announceBar">
+  <div class="wrap announce-inner">
+    <span>&#10022; Free shipping across India &nbsp;&middot;&nbsp; Easy 7-day returns &nbsp;&middot;&nbsp; COD available &#10022;</span>
+    <button class="announce-x" id="announceX" aria-label="Dismiss">&times;</button>
+  </div>
+</div>
+
+
+<!-- ============ CURSOR / PROGRESS / STICKY ============ -->
+<div class="cursor" id="cursor" aria-hidden="true"></div>
+<div class="cursor-dot" id="cursorDot" aria-hidden="true"></div>
+<div class="scroll-progress" aria-hidden="true"><i id="progressBar"></i></div>
+
+<div class="sticky-bar" id="stickyBar">
+  <div class="wrap sb-inner">
+    <nav class="sb-nav">
+      <a href="index.html">Home</a>
+      <a href="sarees.html">Shop</a>
+      <a href="collections.html">Collections</a>
+      <a href="about.html" class="active">About Us</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <a class="sb-brand" href="index.html"><img class="logo-img sm" src="logo.jpeg" alt="Sringaar logo"><span>Sringaar</span></a>
+    <span class="cart-wrap cart-hook sb-cart" title="Cart">
+      <svg class="icon-btn" viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 2H2"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>
+      <span class="cart-badge">0</span>
+    </span>
+  </div>
+</div>
+
+<!-- ============ PAGE HEADER ============ -->
+<section class="page-hero">
+  <header class="site-header">
+    <div class="wrap">
+      <nav class="main-nav" id="nav">
+        <a href="index.html">Home</a>
+        <a href="sarees.html">Shop</a>
+        <div class="nav-drop">
+          <button class="nav-drop-btn" type="button">Category
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="nav-drop-menu">
+            <a href="sarees.html">Kanjivaram</a>
+            <a href="sarees.html">Banarasi</a>
+            <a href="sarees.html">Chiffon</a>
+            <a href="sarees.html">Georgette</a>
+            <a href="sarees.html">Silk</a>
+            <a href="sarees.html">Party Wear</a>
+          </div>
+        </div>
+        <div class="nav-drop">
+          <button class="nav-drop-btn" type="button">Collection
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <div class="nav-drop-menu nav-drop-menu-rich">
+            <a href="collections.html">Festive of Lights<span>Silks, temple borders &amp; festival zari</span></a>
+            <a href="collections.html">The Bridal Vault<span>Heirloom weaves for the big day</span></a>
+            <a href="collections.html">The Everyday Line<span>Featherlight chiffons &amp; georgettes</span></a>
+          </div>
+        </div>
+        <a href="about.html" class="active">About Us</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+
+      <a class="brand" href="index.html">
+        <img class="logo-img" src="logo.jpeg" alt="Sringaar logo">
+        <span class="brand-text"><span class="mark">Sringaar</span><span class="tag">TRADITION MEETS TIMELESS BEAUTY</span></span>
+      </a>
+
+      <div class="hdr-actions">
+        <div class="region-wrap" id="regionSwitcher"></div>
+        <button class="icon-btn search-toggle" id="searchToggle" type="button" aria-label="Search">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.6" y2="16.6"/></svg>
+        </button>
+        <span class="cart-wrap cart-hook" title="Cart">
+          <svg class="icon-btn" viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 2H2"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>
+          <span class="cart-badge">0</span>
+        </span>
+        <span class="cart-wrap" title="Wishlist">
+          <svg class="icon-btn" viewBox="0 0 24 24"><title>Wishlist</title><path d="M20.8 8.6c0 5-8.8 10-8.8 10s-8.8-5-8.8-10a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z"/></svg>
+          <span class="cart-badge wish-badge">0</span>
+        </span>
+        <svg class="icon-btn" viewBox="0 0 24 24"><title>Account</title><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <div class="hdr-socials">
+          <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M14 8h3V4.5h-3c-2.2 0-4 1.8-4 4V11H7.5v3.5H10V21h3.5v-6.5h3l.5-3.5h-3.5V8.7c0-.4.3-.7.5-.7Z"/></svg></a>
+          <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg></a>
+        </div>
+        <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+      </div>
+
+      <div class="search-panel" id="searchPanel">
+        <div class="wrap">
+          <div class="search">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.6" y2="16.6"/></svg>
+            <input type="text" placeholder="Search for sarees..." aria-label="Search for sarees">
+            <div class="search-suggest" id="searchSuggest"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div class="wrap page-hero-inner">
+    <div class="crumbs reveal"><a href="index.html">Home</a><span>/</span>About Us</div>
+    <h1 class="reveal" style="--d:.1s">The House of Sringaar</h1>
+    <p class="reveal" style="--d:.2s">A saree house built on looms, not factories — and on the hands that keep the craft alive.</p>
+  </div>
+  <svg class="deco deco-r" viewBox="0 0 200 300" stroke-width="1.1" aria-hidden="true">
+    <path d="M30 295 C70 230 45 160 95 105 S150 55 175 25"/>
+    <path d="M60 250 c-18-10-30-2-34 14 16 6 28 1 34-14Z"/>
+    <path d="M78 180 c16-14 30-9 37 6-15 9-29 6-37-6Z"/>
+    <circle cx="110" cy="88" r="7"/><circle cx="97" cy="76" r="7"/><circle cx="123" cy="76" r="7"/><circle cx="103" cy="63" r="7"/><circle cx="117" cy="63" r="7"/>
+    <path d="M130 140 c20 6 34 0 40-16-18-8-33-3-40 16Z"/>
+  </svg>
+</section>
+
+<main>
+  <section class="about-sec">
+    <div class="wrap">
+      <div class="about-grid">
+        <div class="about-media reveal"><img src="https://images.pexels.com/photos/7232399/pexels-photo-7232399.jpeg?auto=compress&cs=tinysrgb&w=1000" alt="Silk threads on a handloom" loading="lazy"></div>
+        <div class="about-copy reveal" style="--d:.15s">
+          <div class="eyebrow">OUR STORY</div>
+          <h2>Woven, Not Manufactured</h2>
+          <p>Sringaar began at a single loom in Banaras with one belief: a saree should outlive trends. Every piece we offer is woven by hand &mdash; many take weeks, some take months &mdash; by weaver families whose craft goes back generations.</p>
+          <p>We buy directly from the looms, pay fair prices, and ship across India with the same care the weavers put in. When you drape a Sringaar saree, you wear someone&rsquo;s patience, skill and pride.</p>
+          <div class="stats">
+            <div class="stat"><b>40+</b><span>Weaver families</span></div>
+            <div class="stat"><b>12k</b><span>Happy customers</span></div>
+            <div class="stat"><b>28</b><span>Years of craft</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="value-grid">
+        <div class="value-card reveal" style="--d:.05s">
+          <div class="eyebrow">01</div>
+          <h3>Authentic Weaves</h3>
+          <p>Every saree is traced back to its loom and its weaver. No power-loom imitations, ever.</p>
+        </div>
+        <div class="value-card reveal" style="--d:.15s">
+          <div class="eyebrow">02</div>
+          <h3>Fair by Design</h3>
+          <p>We partner directly with artisan families, so the hands that weave earn what they deserve.</p>
+        </div>
+        <div class="value-card reveal" style="--d:.25s">
+          <div class="eyebrow">03</div>
+          <h3>Made to Last</h3>
+          <p>Silk, zari and time. Our sarees are heirlooms &mdash; designed to be passed down, not discarded.</p>
+        </div>
+      </div>
+      <section class="story-sec about-band">
+        <div class="story">
+          <div class="story-fabric reveal"><img src="https://images.pexels.com/photos/34060812/pexels-photo-34060812.jpeg?auto=compress&cs=tinysrgb&w=1200" alt="Festive saree" loading="lazy"></div>
+          <div class="story-copy reveal" style="--d:.2s">
+            <img class="logo-img" src="logo.jpeg" alt="Sringaar logo">
+            <h3>Tradition Meets Timeless Beauty</h3>
+            <p>That is not just our tagline &mdash; it is the test every saree must pass before it reaches you.</p>
+            <a class="btn-line magnetic" href="collections.html">EXPLORE COLLECTIONS
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
+  </section>
+</main>
+
+
+<!-- ============ NEWSLETTER ============ -->
+<section class="news-band">
+  <div class="wrap news-inner reveal">
+    <div class="news-copy">
+      <div class="eyebrow">JOIN THE SRINGAAR CIRCLE</div>
+      <h2>First access to new weaves</h2>
+      <p>Subscribe and get <b>10% off</b> your first order, plus early drops, festive offers and styling stories.</p>
+    </div>
+    <form class="news-big" id="newsBandForm">
+      <input type="email" placeholder="Your email address" aria-label="Email address" required>
+      <button type="submit" class="btn-gold">GET 10% OFF
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </form>
+  </div>
+  <svg class="deco deco-l" viewBox="0 0 200 300" stroke-width="1.2" aria-hidden="true">
+    <path d="M30 295 C70 230 45 160 95 105 S150 55 175 25"/>
+    <circle cx="110" cy="88" r="7"/><circle cx="97" cy="76" r="7"/><circle cx="123" cy="76" r="7"/>
+  </svg>
+</section>
+
+<footer id="footer">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div class="foot-brand reveal">
+        <span class="brand-text"><span class="mark">Sringaar</span><span class="tag">TRADITION MEETS TIMELESS BEAUTY</span></span>
+        <p>Handcrafted sarees from the looms of Banaras, Kanchipuram and beyond &mdash; delivered across India.</p>
+        <div class="socials">
+          <a href="#" aria-label="Instagram"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="#e8cf9a" stroke="none"/></svg></a>
+          <a href="#" aria-label="Facebook"><svg viewBox="0 0 24 24"><path d="M14 8h3V4.5h-3c-2.2 0-4 1.8-4 4V11H7.5v3.5H10V21h3.5v-6.5h3l.5-3.5h-3.5V8.7c0-.4.3-.7.5-.7Z"/></svg></a>
+          <a href="#" aria-label="WhatsApp"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.9 7L4 20l1.1-3.9A8 8 0 1 1 20 12Z"/><path d="M9 9.5c.5 3 2.5 5 5.5 5.5l1-1.5 2 1c-.5 1.5-2 2-3.5 1.5-3-1-5.5-3.5-6.5-6.5C8 8.5 8.5 7 10 6.5l1 2Z"/></svg></a>
+        </div>
+      </div>
+      <div class="foot-col reveal" style="--d:.1s">
+        <h5>Shop</h5>
+        <a href="sarees.html">Kanjivaram</a>
+        <a href="sarees.html">Banarasi</a>
+        <a href="sarees.html">Chiffon</a>
+        <a href="sarees.html">Georgette</a>
+        <a href="collections.html">New Arrivals</a>
+      </div>
+      <div class="foot-col reveal" style="--d:.2s">
+        <h5>Help</h5>
+        <a href="#">Track Order</a>
+        <a href="#">Shipping &amp; Returns</a>
+        <a href="#">Size &amp; Fabric Guide</a>
+        <a href="#">FAQs</a>
+        <a href="contact.html">Contact Us</a>
+      </div>
+      <div class="foot-col news reveal" style="--d:.3s">
+        <h5>Stay in Touch</h5>
+        <p>Join our list for new drops, festive offers and styling stories.</p>
+        <form id="newsForm">
+          <input type="email" placeholder="Your email address" aria-label="Email address" required>
+          <button type="submit">JOIN</button>
+        </form>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span>&copy; 2026 Sringaar. All rights reserved.</span>
+      <span class="pay"><span>UPI</span><span>Visa</span><span>Mastercard</span><span>COD</span></span>
+    </div>
+  </div>
+</footer>
+
+
+<!-- ============ QUICK VIEW MODAL ============ -->
+<div class="qv-overlay" id="qvOverlay" aria-hidden="true">
+  <div class="qv-modal" role="dialog" aria-modal="true" aria-label="Quick view">
+    <button class="qv-x" id="qvClose" aria-label="Close quick view">&times;</button>
+    <div class="qv-media"><img id="qvImg" src="" alt=""></div>
+    <div class="qv-info">
+      <div class="eyebrow" id="qvCat"></div>
+      <h3 id="qvName"></h3>
+      <div class="rating"><span class="stars" id="qvStars"></span> <span id="qvReviews"></span></div>
+      <div class="qv-price" id="qvPrice"></div>
+      <p class="qv-desc" id="qvDesc"></p>
+      <div class="qv-sizes">
+        <span class="qv-size on">With blouse piece</span>
+        <span class="qv-size">Unstitched blouse</span>
+      </div>
+      <div class="qv-actions">
+        <button class="btn-gold" id="qvBuy">BUY NOW</button>
+        <button class="btn-line" id="qvAdd">ADD TO CART</button>
+      </div>
+      <a class="qv-full" id="qvFull" href="#">View full details &rarr;</a>
+    </div>
+  </div>
+</div>
+
+<!-- ============ WHATSAPP FLOAT ============ -->
+<a class="wa-float" id="waFloat" href="https://wa.me/919999999999?text=Hi%20Sringaar!%20I%20have%20a%20question%20about%20a%20saree." target="_blank" rel="noopener" aria-label="Chat on WhatsApp">
+  <svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 1-11.9 7L4 20l1.1-3.9A8 8 0 1 1 20 12Z"/><path d="M9 9.5c.5 3 2.5 5 5.5 5.5l1-1.5 2 1c-.5 1.5-2 2-3.5 1.5-3-1-5.5-3.5-6.5-6.5C8 8.5 8.5 7 10 6.5l1 2Z"/></svg>
+</a>
+
+<div class="toast" id="toast"></div>
+
+<script src="products.js"></script>
+<script src="currency.js" defer></script>
+<script src="script.js?v=3" defer></script>
+</body>
+</html>

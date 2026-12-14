@@ -1,0 +1,48 @@
+<section class="hero" id="home">
+  <div class="hero-media" id="heroMedia" aria-hidden="true">
+    <div class="slide is-active" style="background-image:url('https://images.pexels.com/photos/34060812/pexels-photo-34060812.jpeg?auto=compress&cs=tinysrgb&w=1600')"></div>
+    <div class="slide" style="background-image:url('https://images.pexels.com/photos/27575174/pexels-photo-27575174.jpeg?auto=compress&cs=tinysrgb&w=1600')"></div>
+    <div class="slide" style="background-image:url('https://images.pexels.com/photos/35680023/pexels-photo-35680023.jpeg?auto=compress&cs=tinysrgb&w=1600')"></div>
+  </div>
+  <div class="hero-scrim" aria-hidden="true"></div>
+  <canvas id="dust" aria-hidden="true"></canvas>
+
+  <header class="site-header">
+    <div class="wrap">
+      <nav class="main-nav" id="nav">
+        <a href="index.html" class="active">Home</a>
+        <a href="sarees.html">Sarees</a>
+        <a href="collections.html">Collections</a>
+        <a href="about.html">About Us</a>
+        <a href="contact.html">Contact</a>
+      </nav>
+
+      <a class="brand" href="index.html">
+        <svg class="lotus" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 2.4c1.7 2.3 1.7 4.6 0 6.8-1.7-2.2-1.7-4.5 0-6.8Z"/>
+          <path d="M4.3 7.6c3-.5 5.3.5 6.7 3-2.8 1.5-5.4.7-6.7-3Z"/>
+          <path d="M19.7 7.6c-3-.5-5.3.5-6.7 3 2.8 1.5 5.4.7 6.7-3Z"/>
+          <path d="M2.4 15.4c3.2-1.6 6-1.2 8.1 1.1-2.6 2.1-5.6 1.9-8.1-1.1Z"/>
+          <path d="M21.6 15.4c-3.2-1.6-6-1.2-8.1 1.1 2.6 2.1 5.6 1.9 8.1-1.1Z"/>
+          <path d="M12 21.6c-1.9-1.7-2.6-3.6-1.9-5.8 2.1 1 3 2.9 1.9 5.8Z"/>
+        </svg>
+        <span class="mark">Sringaar</span>
+        <span class="tag">TRADITION MEETS TIMELESS BEAUTY</span>
+      </a>
+
+      <div class="hdr-actions">
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.6" y2="16.6"/></svg>
+          <input type="text" placeholder="Search for sarees..." aria-label="Search for sarees">
+          <svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.6" y2="16.6"/></svg>
+        </div>
+        <svg class="icon-btn" viewBox="0 0 24 24"><title>Account</title><path d="M4 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <svg class="icon-btn" viewBox="0 0 24 24"><title>Wishlist</title><path d="M20.8 8.6c0 5-8.8 10-8.8 10s-8.8-5-8.8-10a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z"/></svg>
+        <span class="cart-wrap cart-hook" title="Cart">
+          <svg class="icon-btn" viewBox="0 0 24 24"><path d="M6 6h15l-1.5 9h-12z"/><path d="M6 6 5 2H2"/><circle cx="9" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/></svg>
+          <span class="cart-badge">0</span>
+        </span>
+        <button class="burger" id="burger" aria-label="Menu"><span></span><span></span><span></span></button>
+      </div>
+    </div>
+  </header>
